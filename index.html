@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Obras y Clientes</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --accent: #0ea5e9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 24px; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      margin-bottom: 24px; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff; padding: 24px 28px; border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { color: #cbd5e1; font-size: 0.9rem; margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease; text-decoration: none;
+    }
+    .btn-primary { background-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background-color: #0284c7; }
+    .btn-search { background-color: var(--primary); color: #fff; }
+    .btn-search:hover { background-color: var(--primary-hover); }
+    .btn-secondary { background-color: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-secondary:hover { background-color: rgba(255,255,255,0.2); }
+    .lookup-card {
+      background: var(--surface); border-radius: var(--radius); padding: 20px 24px;
+      margin-bottom: 24px; box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    .lookup-title {
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); font-weight: 700; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .search-grid { display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 820px) { .search-grid { grid-template-columns: 1fr; } }
+    input, select {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; color: var(--text); background: var(--surface);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary-hover); }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+      background: var(--surface-alt); padding: 16px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .kpi-box { display: flex; flex-direction: column; gap: 4px; }
+    .kpi-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.05rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .copy-badge {
+      font-size: 0.72rem; background: #e0f2fe; color: #0369a1; border: none;
+      padding: 3px 8px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .copy-badge:hover { background: #bae6fd; }
+    .stats-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.875rem; color: var(--text-muted); flex-wrap: wrap; gap: 8px; }
+    .table-wrapper { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem; }
+    thead { background-color: #f1f5f9; border-bottom: 2px solid var(--border); }
+    th { padding: 13px 14px; font-weight: 700; color: #334155; white-space: nowrap; cursor: pointer; user-select: none; }
+    th:hover { background-color: #e2e8f0; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background-color: #f8fafc; }
+    tbody tr.selected-row { background-color: #eff6ff; }
+    .badge-nro {
+      display: inline-block; background: #eef2ff; color: #3730a3; font-weight: 700;
+      padding: 3px 9px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem;
+    }
+    .badge-cliente { display: inline-block; background: #f1f5f9; color: #0f172a; font-weight: 600; padding: 3px 9px; border-radius: 6px; font-size: 0.82rem; }
+    .link-action { color: #0284c7; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+    .link-action:hover { text-decoration: underline; color: #0369a1; }
+    .cuit-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: var(--radius); max-width: 500px; width: 100%; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    .modal h2 { font-size: 1.2rem; margin-bottom: 16px; }
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 18px; border-radius: 8px; font-size: 0.875rem; opacity: 0;
+      transform: translateY(10px); transition: all 0.2s ease; pointer-events: none; z-index: 2000;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Buscador de Obras y Clientes</h1>
+        <p>Base de datos operativa · Consulta rápida de Nro. de Obra, CUIT, Direcciones y Mapas</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="openModal()">+ Nueva Obra</button>
+        <button class="btn btn-secondary" onclick="exportCSV()">Exportar CSV</button>
+        <a class="btn btn-secondary" href="https://seti.afip.gob.ar/padron-puc-constancia-internet/ConsultaConstanciaAction.do" target="_blank" rel="noopener">Constancia AFIP ↗</a>
+      </div>
+    </header>
+
+    <section class="lookup-card">
+      <div class="lookup-title">
+        <span>Consulta Rápida de Ficha (Ficha Seleccionada / BUSCARV)</span>
+        <span id="selectedBadge" style="color:#0284c7;">Escribe y presiona Enter o clic en Buscar</span>
+      </div>
+      <div class="search-grid">
+        <div class="input-group">
+          <input type="text" id="searchInput" list="obrasList" placeholder="Escribe la obra, número, cliente o CUIT y presiona Enter..." onkeydown="if(event.key==='Enter') executeSearch()" />
+          <datalist id="obrasList"></datalist>
+        </div>
+        <div class="input-group">
+          <select id="clientFilter" onchange="executeSearch()">
+            <option value="">Todos los clientes / estudios</option>
+          </select>
+        </div>
+        <button class="btn btn-search" onclick="executeSearch()">Buscar</button>
+        <button class="btn" style="background:#e2e8f0; color:#334155;" onclick="resetFilters()">Limpiar</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <span class="kpi-label">Obra Seleccionada</span>
+          <span class="kpi-value" id="detailObra">HELGUERA</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Nro. de Obra</span>
+          <div class="kpi-value">
+            <span id="detailNro">-</span>
+            <button class="copy-badge" onclick="copyText('detailNro')">Copiar</button>
+          </div>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Cliente / Estudio</span>
+          <span class="kpi-value" id="detailCliente">-</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">CUIT</span>
+          <div class="kpi-value">
+            <span id="detailCuit">-</span>
+            <button class="copy-badge" onclick="copyText('detailCuit')">Copiar</button>
+          </div>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Ubicación de Obra</span>
+          <div class="kpi-value" id="detailDirObra">-</div>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Dirección Fiscal</span>
+          <div class="kpi-value" id="detailDirFiscal">-</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats-bar">
+      <span id="recordCounter">Mostrando 0 registros</span>
+      <span>Ordenar haciendo clic en los encabezados de columna</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('obra')">Obra ⇅</th>
+            <th onclick="sortBy('nro')">Nro. Obra ⇅</th>
+            <th onclick="sortBy('cliente')">Cliente ⇅</th>
+            <th onclick="sortBy('dir_obra')">Dirección de Obra (Maps) ⇅</th>
+            <th onclick="sortBy('dir_fiscal')">Dirección Fiscal ⇅</th>
+            <th onclick="sortBy('cuit')">CUIT ⇅</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Agregar Nuevo Registro</h2>
+      <div class="form-row"><label>Nombre de Obra *</label><input type="text" id="newObra" placeholder="Ej: AV LIBERTADOR 1500" /></div>
+      <div class="form-row"><label>Nro. de Obra *</label><input type="text" id="newNro" placeholder="Ej: 107026" /></div>
+      <div class="form-row"><label>Cliente / Estudio</label><input type="text" id="newCliente" placeholder="Ej: G&D" /></div>
+      <div class="form-row"><label>Dirección de Obra</label><input type="text" id="newDirObra" placeholder="Ej: Av. del Libertador 1500, CABA" /></div>
+      <div class="form-row"><label>Dirección Fiscal</label><input type="text" id="newDirFiscal" placeholder="Ej: Thames 2354" /></div>
+      <div class="form-row"><label>CUIT</label><input type="text" id="newCuit" placeholder="Ej: 30-71832898-1" /></div>
+      <div class="modal-footer">
+        <button class="btn" style="background:#e2e8f0; color:#334155;" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveNewRecord()">Guardar Obra</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copiado al portapapeles</div>
+
+  <script>
+    const INITIAL_DATA = [{"id": 1, "obra": "BARRACAS AGREGADOS E/ED1Y2", "nro": "97323", "cliente": "ROITEMBERG", "dir_obra": "BRANDSEN", "dir_fiscal": "", "cuit": ""}, {"id": 2, "obra": "ACASSUSO 2", "nro": "94922", "cliente": "PVG", "dir_obra": "AV DEL LIBERTADOR 15637 SI", "dir_fiscal": "", "cuit": "30-71703697-9"}, {"id": 3, "obra": "ACASSUSO 4", "nro": "101124", "cliente": "PVG", "dir_obra": "AV LIBERTADOR 15349 ACASSUSO", "dir_fiscal": "", "cuit": "30-71791986-2"}, {"id": 4, "obra": "ACASUSSO 3 BARANDAS", "nro": "97723", "cliente": "PVG", "dir_obra": "LIBERTADOR 15747", "dir_fiscal": "", "cuit": "30-71720589-4"}, {"id": 5, "obra": "AGUILAR 2485", "nro": "106725", "cliente": "G&D", "dir_obra": "AGUILAR 2485", "dir_fiscal": "THAMES 2354", "cuit": "30-71832898-1"}, {"id": 6, "obra": "alberti 1205", "nro": "87920", "cliente": "LARGUIA", "dir_obra": "ALBERTI 1205", "dir_fiscal": "AV DE MAYO 580 3PISO", "cuit": "30-71520897-7"}, {"id": 7, "obra": "ALTOZABAL", "nro": "97923", "cliente": "MONI", "dir_obra": "OLAZABAL Y ALV THOMAS", "dir_fiscal": "SANTA FE", "cuit": "30-71661818-4"}, {"id": 8, "obra": "ALTOZABAL 2 FRENTES NUEVOS", "nro": "106525", "cliente": "MONI", "dir_obra": "ALTOZABAL", "dir_fiscal": "", "cuit": ""}, {"id": 9, "obra": "ALTOZABAL FTES", "nro": "101924", "cliente": "MONI", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71661818-4"}, {"id": 10, "obra": "ANDY", "nro": "96823", "cliente": "ANDY", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 11, "obra": "ARANGUREN 2272", "nro": "100624", "cliente": "BZ", "dir_obra": "ARANGUREN 2272", "dir_fiscal": "", "cuit": "20-92766575-2"}, {"id": 12, "obra": "ARCE", "nro": "88921", "cliente": "BOSU DESARROLLOS", "dir_obra": "ARCE 305", "dir_fiscal": "", "cuit": ""}, {"id": 13, "obra": "ARCE", "nro": "96523", "cliente": "GASTON MANDALAOUI", "dir_obra": "ARCE 305", "dir_fiscal": "", "cuit": ""}, {"id": 14, "obra": "ARCE/DARWIN", "nro": "93622", "cliente": "MANDALAUI", "dir_obra": "ARCE 305", "dir_fiscal": "", "cuit": ""}, {"id": 15, "obra": "ARENALES 2521 JNT s PREM", "nro": "100824", "cliente": "JNT", "dir_obra": "ARENALES 2521", "dir_fiscal": "", "cuit": "30-71702815-1"}, {"id": 16, "obra": "AREVALO", "nro": "86420", "cliente": "G&D", "dir_obra": "Arevalo 1464", "dir_fiscal": "Arevalo 1464", "cuit": "30-71608820-7"}, {"id": 17, "obra": "AREVALO 1464", "nro": "96022", "cliente": "G&D", "dir_obra": "Arevalo 1464", "dir_fiscal": "THAMES 2354", "cuit": ""}, {"id": 18, "obra": "AREVALO DIVISORIOS", "nro": "92022", "cliente": "G&D", "dir_obra": "Arevalo 1464", "dir_fiscal": "THAMES 2354", "cuit": "30-71608820-7"}, {"id": 19, "obra": "ARREDONDO 3249", "nro": "94322", "cliente": "SASKY", "dir_obra": "ARREDONDO 3249", "dir_fiscal": "", "cuit": "30-71717192-2"}, {"id": 20, "obra": "ASUNCION 4596", "nro": "98423", "cliente": "ABS", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71694395-6"}, {"id": 21, "obra": "BALBIN 3761 PREMARCOS", "nro": "103824", "cliente": "CIVILE", "dir_obra": "BALBIN 3761", "dir_fiscal": "", "cuit": "30-71694284-4"}, {"id": 22, "obra": "BARANDA PILETA CONDE", "nro": "101324", "cliente": "SASKY", "dir_obra": "CONDE 1274", "dir_fiscal": "", "cuit": "SIN"}, {"id": 23, "obra": "Baranda segui terraza", "nro": "89221", "cliente": "", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 24, "obra": "Barracas Urbano", "nro": "87120", "cliente": "Roitemberg", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 25, "obra": "BAUMO LOCALES ESQUINA", "nro": "105524", "cliente": "MONI", "dir_obra": "BAUNES Y MONROE", "dir_fiscal": "", "cuit": ""}, {"id": 26, "obra": "BAUNES Y MONROE", "nro": "89721", "cliente": "BAUMO - MONI", "dir_obra": "", "dir_fiscal": "JUNCAL 3628 4°A", "cuit": "30-71660827-8"}, {"id": 27, "obra": "BE LIBERTADOR 2", "nro": "90921", "cliente": "ABV", "dir_obra": "Av del Libertador", "dir_fiscal": "Av delLibertador 6810 P20", "cuit": "30-71452729-7"}, {"id": 28, "obra": "Beruti", "nro": "88821", "cliente": "BOSU DESARROLLOS", "dir_obra": "BERUTI 2390", "dir_fiscal": "BERUTI 2390", "cuit": ""}, {"id": 29, "obra": "BERUTI 2387 AGREGADOS p10", "nro": "101024", "cliente": "ATO", "dir_obra": "BERUTI 2783", "dir_fiscal": "", "cuit": "30-71698883-6"}, {"id": 30, "obra": "BERUTI 2783", "nro": "90721", "cliente": "JNT", "dir_obra": "BERUTI 2783", "dir_fiscal": "", "cuit": "30-71698883-6"}, {"id": 31, "obra": "BERUTI 2783 LAMAS", "nro": "97523", "cliente": "JNT", "dir_obra": "FERNANDO ATO", "dir_fiscal": "", "cuit": ""}, {"id": 32, "obra": "CABILDO 20", "nro": "104824", "cliente": "BROTHERS", "dir_obra": "Cabildo 20", "dir_fiscal": "CUENCA 901", "cuit": "33-71734066-9"}, {"id": 33, "obra": "CABILDO 4667", "nro": "94822", "cliente": "KOHON", "dir_obra": "CABILDO 4667", "dir_fiscal": "Queasda", "cuit": "30-71568525-2"}, {"id": 34, "obra": "CABILDO 4667 DIV AGREGADOS", "nro": "96723", "cliente": "KOHON", "dir_obra": "CABILDO 4667", "dir_fiscal": "", "cuit": "30-71568525-2"}, {"id": 35, "obra": "CABILDO 4683", "nro": "98923", "cliente": "KOHON", "dir_obra": "CABILDO 4683", "dir_fiscal": "", "cuit": "30-71568525-2"}, {"id": 36, "obra": "CATAMARCA", "nro": "85019", "cliente": "LARGUIA", "dir_obra": "INDEPENDENCIA 2791", "dir_fiscal": "AV DE MAYO 580 3PISO", "cuit": "30-71520897-7"}, {"id": 37, "obra": "CATAMARCA BARANDAS", "nro": "91722", "cliente": "LARGUIA", "dir_obra": "IND Y CATAMARCA", "dir_fiscal": "AV DE MAYO", "cuit": "30-71520897-7"}, {"id": 38, "obra": "Ceballos", "nro": "87320", "cliente": "JNT", "dir_obra": "V CEBALLOS 341", "dir_fiscal": "V CEBALLOS 341", "cuit": "30-71546783-2"}, {"id": 39, "obra": "CERVIÑO 3768", "nro": "104924", "cliente": "MAJLIS", "dir_obra": "CERVIÑO 3768", "dir_fiscal": "", "cuit": ""}, {"id": 40, "obra": "CHARCAS 5151", "nro": "102424", "cliente": "META DESARROLLOS", "dir_obra": "CHARCAS 5151", "dir_fiscal": "", "cuit": "30-71600202-7"}, {"id": 41, "obra": "CHARCAS AGREGADOS", "nro": "91321", "cliente": "G&D", "dir_obra": "CHARCAS 3196", "dir_fiscal": "THAMES 2354", "cuit": "33-71547801-9"}, {"id": 42, "obra": "Charcas Fte", "nro": "86120", "cliente": "G&D", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 43, "obra": "Charcas Pyroshields", "nro": "89621", "cliente": "", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 44, "obra": "CHIVILCOY", "nro": "90021", "cliente": "EZEQUIEL", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 45, "obra": "colombres", "nro": "87820", "cliente": "Larguia", "dir_obra": "COLOMBRES 65", "dir_fiscal": "COLOMBRES 65", "cuit": "30-71520897-7"}, {"id": 46, "obra": "CONDE 1274", "nro": "94222", "cliente": "SASKY", "dir_obra": "CONDE 1274", "dir_fiscal": "MALABIA 443 1ºL", "cuit": "30-71693164-8"}, {"id": 47, "obra": "CONESA 2652", "nro": "104624", "cliente": "MAJLIS", "dir_obra": "Conesa 2652", "dir_fiscal": "", "cuit": ""}, {"id": 48, "obra": "CONESA 2652 BARANDA", "nro": "106125", "cliente": "MAJLIS", "dir_obra": "CONESA 2652", "dir_fiscal": "", "cuit": "30-71775638-6"}, {"id": 49, "obra": "CONSTITUCION 2353", "nro": "101524", "cliente": "MAJLIS", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 50, "obra": "CORDOBA 3402", "nro": "104424", "cliente": "ABS / BROTHERS", "dir_obra": "Cordoba 3402", "dir_fiscal": "CUENCA 901", "cuit": "33-71687668-9"}, {"id": 51, "obra": "CORRIENTES 1864", "nro": "96423", "cliente": "SENDEROVSKY", "dir_obra": "AV CORRIENTES 1864", "dir_fiscal": "", "cuit": "33-71566302-9"}, {"id": 52, "obra": "CORRIENTES 1864 BARANDAS", "nro": "97123", "cliente": "FUCKS/BRODSKY", "dir_obra": "CORRIENTES 1864", "dir_fiscal": "", "cuit": "33-71566302-9"}, {"id": 53, "obra": "CORRIENTES 1864 P 14", "nro": "98023", "cliente": "TSH", "dir_obra": "CORRIENTES 1864", "dir_fiscal": "", "cuit": "33-71566302-9"}, {"id": 54, "obra": "Corrientes 3401", "nro": "87220", "cliente": "JNT", "dir_obra": "Av. Corrientes 3401", "dir_fiscal": "Av. Corrientes 3401", "cuit": "33-71234943-9"}, {"id": 55, "obra": "COSTA RICA 5531", "nro": "100924", "cliente": "JANIN", "dir_obra": "COSTA RICA 5531", "dir_fiscal": "", "cuit": "30-71722894-0"}, {"id": 56, "obra": "DARRAGUEYRA 2226", "nro": "105024", "cliente": "LIVE GOT", "dir_obra": "Darregueyra 2226", "dir_fiscal": "Nazca 602", "cuit": "30-71721620-9"}, {"id": 57, "obra": "DARWIN", "nro": "89021", "cliente": "BOSU DESARROLLOS", "dir_obra": "DARWIN 135", "dir_fiscal": "", "cuit": ""}, {"id": 58, "obra": "DIAZ VELEZ 5555 PREMARCOS", "nro": "104724", "cliente": "ABS", "dir_obra": "Diaz Velez 5555", "dir_fiscal": "GAONA 3878 4A", "cuit": ""}, {"id": 59, "obra": "divisorios de balcon", "nro": "89321", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "", "cuit": "30-63038180-0"}, {"id": 60, "obra": "Domus Pelliza", "nro": "88120", "cliente": "CBSC", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 61, "obra": "DONADO 2105", "nro": "98323", "cliente": "ABS", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 62, "obra": "DORREGO 2231", "nro": "103924", "cliente": "SCK", "dir_obra": "DORREGO 2231", "dir_fiscal": "", "cuit": "30-71757992-1"}, {"id": 63, "obra": "DVH UF 302 ED 2 BARRACAS", "nro": "97823", "cliente": "ROITEMBERG", "dir_obra": "BRANDSEN", "dir_fiscal": "", "cuit": ""}, {"id": 64, "obra": "ECHEVERRIA 4322", "nro": "93722", "cliente": "ABS", "dir_obra": "Echeverria 4322", "dir_fiscal": "GAONA 3878 4A", "cuit": "30-71701376-6"}, {"id": 65, "obra": "EZEQUIEL CONTADOR", "nro": "104024", "cliente": "EZEQUIEL GANDOLFO", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 66, "obra": "FRIAS", "nro": "87620", "cliente": "TKVA", "dir_obra": "FRIAS 170", "dir_fiscal": "FRIAS 170", "cuit": "33-71566459-9"}, {"id": 67, "obra": "GABY MAYO", "nro": "99323", "cliente": "MAYO", "dir_obra": "", "dir_fiscal": "", "cuit": "SIN"}, {"id": 68, "obra": "GERMAN", "nro": "95922", "cliente": "GERMAN", "dir_obra": "BARRIO MAGNA LOTE 49", "dir_fiscal": "MALVINAS ARGENTINAS", "cuit": "30-70995048-3"}, {"id": 69, "obra": "GUALEGUAYCHU 3212", "nro": "103324", "cliente": "HANONO", "dir_obra": "Gualeguaychu 3515", "dir_fiscal": "", "cuit": ""}, {"id": 70, "obra": "GUEMES 4527", "nro": "98223", "cliente": "ABS", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 71, "obra": "GURRUCHAGA 1152", "nro": "96323", "cliente": "ESTUDIO IMPAR", "dir_obra": "GURRUCHAGA 1152", "dir_fiscal": "Beruti 3124 of b caba", "cuit": "30-71568042-0"}, {"id": 72, "obra": "Hanono ABS CSHA", "nro": "91922", "cliente": "ABS", "dir_obra": "CSHA LOTE A1", "dir_fiscal": "", "cuit": ""}, {"id": 73, "obra": "HELGUERA", "nro": "92122", "cliente": "ABS", "dir_obra": "HELGUERA CARPINTERIAS", "dir_fiscal": "GAONA 3878 4A", "cuit": ""}, {"id": 74, "obra": "HOLMBERG", "nro": "90221", "cliente": "GRUNBERG/BERGER", "dir_obra": "HOLMBERG 2260", "dir_fiscal": "HOLMBERG 2260", "cuit": "30-71621063-0"}, {"id": 75, "obra": "HOLMBERG", "nro": "94722", "cliente": "BERGER", "dir_obra": "HOLMBERG 2260", "dir_fiscal": "", "cuit": "30-71621063-0"}, {"id": 76, "obra": "HOLMBERG FTE", "nro": "92422", "cliente": "GRUMBER/BERGER", "dir_obra": "HOLMBERG 2260", "dir_fiscal": "", "cuit": "30-71621063-0"}, {"id": 77, "obra": "HOLMBERG FTE", "nro": "92422", "cliente": "GRUMBER/BERGER", "dir_obra": "HOLMBERG 2260", "dir_fiscal": "", "cuit": "30-71621063-0"}, {"id": 78, "obra": "HONDURAS 3 CORREDIZAS", "nro": "92322", "cliente": "SZ", "dir_obra": "Honduras", "dir_fiscal": "", "cuit": ""}, {"id": 79, "obra": "HONDURAS BARANDA PILE", "nro": "95722", "cliente": "SZ", "dir_obra": "HONDURAS Y S ORTIZ", "dir_fiscal": "", "cuit": "33-71561200-9"}, {"id": 80, "obra": "Honduras esq S Ortiz", "nro": "86720", "cliente": "SZ", "dir_obra": "Honduras esq S Ortiz", "dir_fiscal": "Honduras esq S Ortiz", "cuit": "33-71561200-9"}, {"id": 81, "obra": "HONDURAS PB", "nro": "93322", "cliente": "SZ", "dir_obra": "Honduras esq S Ortiz", "dir_fiscal": "", "cuit": "33-71561200-9"}, {"id": 82, "obra": "HUMAHUACA 3787 PREMARCOS", "nro": "98623", "cliente": "FUKS", "dir_obra": "HUMAHUACA 3787", "dir_fiscal": "", "cuit": "33-71637904-9"}, {"id": 83, "obra": "HUMBOLDT 2356", "nro": "96122", "cliente": "MAJLIS", "dir_obra": "HUMBOLDT 2356", "dir_fiscal": "raviniani 1234", "cuit": "30-71542626-5"}, {"id": 84, "obra": "HUMBOLDT 2356 10P", "nro": "100724", "cliente": "IMPAR", "dir_obra": "HUMBOLDT 2356", "dir_fiscal": "", "cuit": "30-71542626-5"}, {"id": 85, "obra": "HUMBOLDT 2356 GARITA", "nro": "97623", "cliente": "MAJLIS", "dir_obra": "", "dir_fiscal": "HUMBOLDT", "cuit": "30-71542626-5"}, {"id": 86, "obra": "HUMBOLDT BARANDA PILETA", "nro": "102024", "cliente": "MAJLIS", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71542626-5"}, {"id": 87, "obra": "HUMBOLDT ftes 9º", "nro": "101824", "cliente": "MAJLIS", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71542626-5"}, {"id": 88, "obra": "INARCH ANABELA", "nro": "95022", "cliente": "INARCH", "dir_obra": "LIMA", "dir_fiscal": "", "cuit": "30-71013771-0"}, {"id": 89, "obra": "INDEPENDENCIA 1520 PISO 15 Y PARASOLES", "nro": "105224", "cliente": "JNT", "dir_obra": "INDEPENDENCIA 1520", "dir_fiscal": "", "cuit": ""}, {"id": 90, "obra": "INDEPENDENCIA 1520 PORTON", "nro": "105624", "cliente": "JNT", "dir_obra": "INDEPENDENCIA 1520", "dir_fiscal": "SCALABRINI ORTIZ", "cuit": "30-71546784-0"}, {"id": 91, "obra": "INDEPENDENCIA 2553", "nro": "90321", "cliente": "JNT", "dir_obra": "Av. INDEPENDENCIA 2553", "dir_fiscal": "Av. INDEPENDENCIA 2553", "cuit": "30-71692440-4"}, {"id": 92, "obra": "Jean Jaures", "nro": "88421", "cliente": "ABRE", "dir_obra": "JEAN JAURES 852", "dir_fiscal": "MANSILLA 2513 6B", "cuit": "30-71629761-2"}, {"id": 93, "obra": "JEAN JAURES 852 AGRE", "nro": "96923", "cliente": "ABRE", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 94, "obra": "Jorge Newvery", "nro": "78117", "cliente": "koifman", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 95, "obra": "JULIAN ALVAREZ 2514", "nro": "106024", "cliente": "ABS", "dir_obra": "JULIAN ALVAREZ 2514", "dir_fiscal": "", "cuit": ""}, {"id": 96, "obra": "JUNCAL 1291 a40", "nro": "105324", "cliente": "JNT", "dir_obra": "JUNCAL 1291", "dir_fiscal": "", "cuit": ""}, {"id": 97, "obra": "JUNCAL 1291 BARANDAS  K1", "nro": "106325", "cliente": "JNT", "dir_obra": "JUNCAL 1291", "dir_fiscal": "SCALABRINI ORTIZ", "cuit": "30-71638916-9"}, {"id": 98, "obra": "KRYSTAL LIBERTADOR BARANDA", "nro": "92722", "cliente": "DDYCSA", "dir_obra": "Av del Libertador 12936", "dir_fiscal": "", "cuit": "-"}, {"id": 99, "obra": "LAION BANDEROLAS", "nro": "106425", "cliente": "LAION", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 100, "obra": "LAPRIDA", "nro": "90521", "cliente": "JNT", "dir_obra": "LAPRIDA 1339", "dir_fiscal": "", "cuit": "30-71694604-1"}, {"id": 101, "obra": "LAPRIDA 1339 PARASOLES", "nro": "105924", "cliente": "JNT", "dir_obra": "LAPRIDA 1339", "dir_fiscal": "SCALABRINI ORTIZ", "cuit": "30-71694904-1"}, {"id": 102, "obra": "LERMA Y E DE ISRAEL", "nro": "102724", "cliente": "BROTHERS", "dir_obra": "Lerma y E de Israel", "dir_fiscal": "", "cuit": "30-71660309-8"}, {"id": 103, "obra": "LIBERTI", "nro": "90121", "cliente": "TKVA", "dir_obra": "LIBERTI 1181", "dir_fiscal": "LIBERTI 1181", "cuit": ""}, {"id": 104, "obra": "LIBERTI 2 DIVISORIOS REPO", "nro": "102624", "cliente": "TKVA", "dir_obra": "LIBERTI 1181", "dir_fiscal": "", "cuit": ""}, {"id": 105, "obra": "LIBERTI BARANDAS AGREGADAS EN TERRAZA", "nro": "97223", "cliente": "TKVA", "dir_obra": "LIBERTI 1181", "dir_fiscal": "HUMBOLDT", "cuit": ""}, {"id": 106, "obra": "LIBERTI REVESTIMIENTO COCINA", "nro": "97423", "cliente": "TKVA", "dir_obra": "LIBERTI 1181", "dir_fiscal": "HUMBOLDT", "cuit": ""}, {"id": 107, "obra": "LIBERTI TUBITOS AIRES", "nro": "99123", "cliente": "TKVA", "dir_obra": "LIBERTI 1181", "dir_fiscal": "", "cuit": ""}, {"id": 108, "obra": "LOPE DE VEGA 2939", "nro": "92622", "cliente": "PROYECTO ZERO", "dir_obra": "Lope de Vega 2939", "dir_fiscal": "Lascano 4032 9º", "cuit": "30-71544812-9"}, {"id": 109, "obra": "LORETO 3492", "nro": "94422", "cliente": "SASKY", "dir_obra": "LORETO 3492", "dir_fiscal": "", "cuit": "30-71726258-8"}, {"id": 110, "obra": "LOTE 397", "nro": "99523", "cliente": "ABS", "dir_obra": "CSHA LOTE 397", "dir_fiscal": "", "cuit": "SIN"}, {"id": 111, "obra": "LOTE 491", "nro": "99423", "cliente": "ABS", "dir_obra": "CSHA LOTE 491", "dir_fiscal": "", "cuit": "30-71489402-8"}, {"id": 112, "obra": "LOTE 491 TUBOS", "nro": "105824", "cliente": "ABS", "dir_obra": "lote 491", "dir_fiscal": "GAONA 3878 4A", "cuit": ""}, {"id": 113, "obra": "LOTE 549", "nro": "99923", "cliente": "ABS", "dir_obra": "LOTE 549", "dir_fiscal": "", "cuit": "sin"}, {"id": 114, "obra": "LYBE 2 FTE Y VARIOS", "nro": "96222", "cliente": "ABV", "dir_obra": "AV LIBERTADOR", "dir_fiscal": "", "cuit": "30-71452729-7"}, {"id": 115, "obra": "LYBE RECAMBIO TERRAZA", "nro": "100423", "cliente": "WEI", "dir_obra": "", "dir_fiscal": "", "cuit": "30-70749407-3"}, {"id": 116, "obra": "MAIPU - KRYSTAL TOWER", "nro": "90821", "cliente": "HASSASSIAN", "dir_obra": "Av. Maipu 3618", "dir_fiscal": "", "cuit": "30-71646549-3"}, {"id": 117, "obra": "MAIPU 1873", "nro": "93522", "cliente": "CBSC", "dir_obra": "AV MAIPU 1873", "dir_fiscal": "", "cuit": "30-71615360-2"}, {"id": 118, "obra": "MAMA MARCOS", "nro": "100323", "cliente": "SAIAG", "dir_obra": "", "dir_fiscal": "", "cuit": "sin"}, {"id": 119, "obra": "MANSILLA", "nro": "90421", "cliente": "JNT", "dir_obra": "MANSILLA 2881", "dir_fiscal": "", "cuit": "30-71710118-5"}, {"id": 120, "obra": "MANSILLA 3550", "nro": "93122", "cliente": "MI CONSTRUCCIONES", "dir_obra": "Mansilla 3550", "dir_fiscal": "Panamericana 50", "cuit": "30-70893260-0"}, {"id": 121, "obra": "MANZANARES", "nro": "100123", "cliente": "TKVA", "dir_obra": "", "dir_fiscal": "", "cuit": "POR AHORA NO"}, {"id": 122, "obra": "MARTIN ALVAREZ MORALES", "nro": "95122", "cliente": "MONI", "dir_obra": "LUJAN", "dir_fiscal": "BERUTI Y BULNES", "cuit": ""}, {"id": 123, "obra": "MATURI", "nro": "89521", "cliente": "Moni", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 124, "obra": "MI REFUGIO SZ", "nro": "103024", "cliente": "SZ", "dir_obra": "MI REFIGIO CC", "dir_fiscal": "", "cuit": "-"}, {"id": 125, "obra": "MOCA 2 BARANDA PILETA", "nro": "102524", "cliente": "G&D", "dir_obra": "FINOCHIETTO 990", "dir_fiscal": "", "cuit": "30-71697864-4"}, {"id": 126, "obra": "MOCA DIVISORSIO 4ºR/4ºS", "nro": "102124", "cliente": "G&D", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71697864-4"}, {"id": 127, "obra": "MOCA II", "nro": "92522", "cliente": "G&D", "dir_obra": "FINOCHIETTO 990", "dir_fiscal": "THAMES 2354", "cuit": "30-71697864-4"}, {"id": 128, "obra": "MOCA II ALUCO", "nro": "95222", "cliente": "G&D", "dir_obra": "FINOCHIETTO 990", "dir_fiscal": "THAMES 2354", "cuit": "30-71697864-4"}, {"id": 129, "obra": "MOLDES 820 BARANDA PILETA", "nro": "100023", "cliente": "G&D", "dir_obra": "MOLDES 820", "dir_fiscal": "", "cuit": "30-71682892-8"}, {"id": 130, "obra": "MOLDES 820 PREMARCOS", "nro": "93222", "cliente": "G&D", "dir_obra": "MOLDES 820", "dir_fiscal": "THAMES 2354", "cuit": "30-71682892-8"}, {"id": 131, "obra": "MOLDES 820 PTA AGRAGADA", "nro": "100524", "cliente": "GYD", "dir_obra": "MOLDES 820", "dir_fiscal": "", "cuit": "30-71682892-8"}, {"id": 132, "obra": "MOLDES 820 PTA AGRAGADA 2", "nro": "101724", "cliente": "G&D", "dir_obra": "", "dir_fiscal": "", "cuit": "30-71682892-8"}, {"id": 133, "obra": "Moldes BARANDAS", "nro": "91221", "cliente": "G&D", "dir_obra": "MOLDES 820", "dir_fiscal": "THAMES 2354", "cuit": "30-71682892-8"}, {"id": 134, "obra": "Moldes Carp y Ftes", "nro": "91121", "cliente": "G&D", "dir_obra": "MOLDES 820", "dir_fiscal": "THAMES 2354", "cuit": "30-71682892-8"}, {"id": 135, "obra": "MOLDES DIVISORIOS", "nro": "91522", "cliente": "G&D", "dir_obra": "MOLDES 820", "dir_fiscal": "THAMES 2354", "cuit": "30-71682892-8"}, {"id": 136, "obra": "MONROE 4781", "nro": "95822", "cliente": "LARGUIA", "dir_obra": "MONROE 4781", "dir_fiscal": "AV DE MAYO 580 3PISO", "cuit": ""}, {"id": 137, "obra": "MONTEVIDEO", "nro": "90621", "cliente": "JNT", "dir_obra": "MONTEVIDEO 910", "dir_fiscal": "", "cuit": "30-71637098-0"}, {"id": 138, "obra": "moreno", "nro": "86020", "cliente": "KOHON", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 139, "obra": "moreno 1º piso 2", "nro": "89121", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "", "cuit": ""}, {"id": 140, "obra": "MORENO 550", "nro": "93822", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": "30-71567962-7"}, {"id": 141, "obra": "MORENO 550 IBM HALL", "nro": "93422", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": "30-71567962-7"}, {"id": 142, "obra": "Moreno Baranda pileta", "nro": "91421", "cliente": "Kohon", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": "30-63068180-0"}, {"id": 143, "obra": "MORENO HALL", "nro": "92222", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": ""}, {"id": 144, "obra": "Moreno oficinas 3 piso", "nro": "91622", "cliente": "Kohon", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": "30-63068180-0"}, {"id": 145, "obra": "MORENO PB", "nro": "92822", "cliente": "KOHON", "dir_obra": "Moreno 550", "dir_fiscal": "Queasda", "cuit": "30-71568525-2"}, {"id": 146, "obra": "NICARAGUA 6030", "nro": "102824", "cliente": "GIARROCO", "dir_obra": "NICARAGUA 6030", "dir_fiscal": "", "cuit": "30-71197591-4"}, {"id": 147, "obra": "NICETO VEGA 5120", "nro": "104524", "cliente": "ABS / BROTHERS", "dir_obra": "Niceto 5120", "dir_fiscal": "", "cuit": ""}, {"id": 148, "obra": "NILA CONDENSADORAS", "nro": "89821", "cliente": "NILA", "dir_obra": "NILA", "dir_fiscal": "", "cuit": "30-61702439-6"}, {"id": 149, "obra": "OBLIGADO 3352", "nro": "94122", "cliente": "INARCH", "dir_obra": "OBLIGADO 3352", "dir_fiscal": "AV CABILDO", "cuit": "30-71592464-8"}, {"id": 150, "obra": "OBLIGADO 3352", "nro": "95322", "cliente": "INARCH", "dir_obra": "OBLIGADO 3352", "dir_fiscal": "", "cuit": "30-71013771-0"}, {"id": 151, "obra": "OLAZABAL 2111", "nro": "93022", "cliente": "MIROCHNIK", "dir_obra": "OLAZABAL 2111", "dir_fiscal": "AV CORRIENTES 4175 PB", "cuit": ""}, {"id": 152, "obra": "Oro 2260", "nro": "86820", "cliente": "SZ", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 153, "obra": "PALPA 3338", "nro": "103624", "cliente": "SASKY", "dir_obra": "PALPA 3338", "dir_fiscal": "", "cuit": "30-71671041-2"}, {"id": 154, "obra": "PAMPA 2496", "nro": "102924", "cliente": "SASSON", "dir_obra": "PAMPA 2496", "dir_fiscal": "", "cuit": "-"}, {"id": 155, "obra": "PARAGUAY 3100", "nro": "95622", "cliente": "G&D", "dir_obra": "PARAGUAY 3100", "dir_fiscal": "THAMES 2354", "cuit": "30-71695620-9"}, {"id": 156, "obra": "PARAGUAY BARANDA PISO 10", "nro": "106225", "cliente": "G&D", "dir_obra": "PARAGUAY 3100", "dir_fiscal": "", "cuit": ""}, {"id": 157, "obra": "PARERA 163 11B", "nro": "94622", "cliente": "MACCHIAVELLO", "dir_obra": "PARERA 163 11ºb", "dir_fiscal": "", "cuit": ""}, {"id": 158, "obra": "PARERA 163 2ºB", "nro": "94522", "cliente": "MACCHIAVELLO", "dir_obra": "PARERA 163 2ºB", "dir_fiscal": "", "cuit": ""}, {"id": 159, "obra": "PIEDRAS", "nro": "89421", "cliente": "G&D", "dir_obra": "PIEDRAS 1684", "dir_fiscal": "", "cuit": ""}, {"id": 160, "obra": "PREMARCOS URIARTE/ S ORTIZ", "nro": "99023", "cliente": "SZ", "dir_obra": "URIARTE / SCALABRINI ORTIZ", "dir_fiscal": "", "cuit": ""}, {"id": 161, "obra": "PUEYRREDON 640", "nro": "97023", "cliente": "EXTRAGAS", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 162, "obra": "PUEYRREDON 640 II", "nro": "98823", "cliente": "EXTRAGAS", "dir_obra": "", "dir_fiscal": "", "cuit": "30-63718290-7"}, {"id": 163, "obra": "QUESADA 5137", "nro": "105124", "cliente": "GRUNBERG", "dir_obra": "Quesada 3558", "dir_fiscal": "", "cuit": ""}, {"id": 164, "obra": "RAMON FALCON 4945", "nro": "98523", "cliente": "CVL FIDUCIARIA", "dir_obra": "R FALCON 4945", "dir_fiscal": "", "cuit": "30-71619644-1"}, {"id": 165, "obra": "Rawson 345", "nro": "84319", "cliente": "Fho", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 166, "obra": "RIO DE JANEIRO 850", "nro": "93922", "cliente": "KOHON", "dir_obra": "RIO DE JANEIRO 850", "dir_fiscal": "Queasda", "cuit": "30-71567962-7"}, {"id": 167, "obra": "Rio III", "nro": "87020", "cliente": "Kohon", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 168, "obra": "RIVERA 4919", "nro": "103424", "cliente": "KOHON", "dir_obra": "RIVERA 4919", "dir_fiscal": "Queasda", "cuit": ""}, {"id": 169, "obra": "Saavedra 827", "nro": "88020", "cliente": "Larguia", "dir_obra": "", "dir_fiscal": "", "cuit": ""}, {"id": 170, "obra": "SALTA 2219", "nro": "98723", "cliente": "LAION", "dir_obra": "SALTA 2219", "dir_fiscal": "", "cuit": "30-71085793-4"}, {"id": 171, "obra": "SALTA 2219 PB Y 1 SS", "nro": "101624", "cliente": "LAION", "dir_obra": "SALTA 2219", "dir_fiscal": "", "cuit": "30-71134060-9"}, {"id": 172, "obra": "SAN JUAN 3986", "nro": "102324", "cliente": "LARGUIA", "dir_obra": "San Juan 3986", "dir_fiscal": "", "cuit": "30-71657272-9"}, {"id": 173, "obra": "SAN JUAN 3986 PREMARCOS", "nro": "99723", "cliente": "LARGUIA", "dir_obra": "San Juan 3986", "dir_fiscal": "", "cuit": "30-71657272-9"}, {"id": 174, "obra": "SAN MARTIN ADHOC", "nro": "92922", "cliente": "ADHOC", "dir_obra": "AV SAN MARTIN", "dir_fiscal": "CARRANZA 1424 3 A", "cuit": ""}, {"id": 175, "obra": "SARMIENTO 4242", "nro": "105724", "cliente": "TKVA", "dir_obra": "Sarmiento 4242", "dir_fiscal": "HUMBOLDT", "cuit": "30-71582384-1"}, {"id": 176, "obra": "SCALABRINI ORTIZ 326", "nro": "103124", "cliente": "SZ", "dir_obra": "SCALABRINI ORTIZ 326", "dir_fiscal": "Honduras esq S Ortiz", "cuit": "-"}, {"id": 177, "obra": "Separadores Defensa", "nro": "91021", "cliente": "G&D", "dir_obra": "DEFENSA 1657", "dir_fiscal": "THAMES 2354", "cuit": "33-71522400-9"}, {"id": 178, "obra": "SIMBRON 4221", "nro": "104124", "cliente": "HANONO", "dir_obra": "SIMBRON 4221", "dir_fiscal": "", "cuit": ""}, {"id": 179, "obra": "SOCMER", "nro": "99223", "cliente": "LACALLE", "dir_obra": "", "dir_fiscal": "", "cuit": "30-69767203-2"}, {"id": 180, "obra": "SUPERI 3200", "nro": "104324", "cliente": "CIVILE", "dir_obra": "Superi 3200", "dir_fiscal": "", "cuit": ""}, {"id": 181, "obra": "TALCAHUANO 1180", "nro": "105424", "cliente": "JNT", "dir_obra": "TALCAHUANO 1180", "dir_fiscal": "", "cuit": ""}, {"id": 182, "obra": "TERRERO 1935", "nro": "95422", "cliente": "GRUMBERG", "dir_obra": "TERRERO 1935", "dir_fiscal": "HIDALGO 802", "cuit": "30-71602099-8"}, {"id": 183, "obra": "UGARTE", "nro": "89921", "cliente": "MRF", "dir_obra": "UGARTE 1627 CABA", "dir_fiscal": "AV CORRIENTES 4175 PB", "cuit": ""}, {"id": 184, "obra": "URIARTE 1485", "nro": "99623", "cliente": "SAIAG", "dir_obra": "URIARTE 1485", "dir_fiscal": "", "cuit": ""}, {"id": 185, "obra": "URIARTE 2217", "nro": "103224", "cliente": "SZ", "dir_obra": "URIARTE 2217", "dir_fiscal": "Honduras esq S Ortiz", "cuit": "-"}, {"id": 186, "obra": "VEDRONIK CSHA", "nro": "91822", "cliente": "ABS", "dir_obra": "CSHA LOTE C38", "dir_fiscal": "", "cuit": ""}, {"id": 187, "obra": "VIDRIO CAPDEVILLA", "nro": "101424", "cliente": "CIVILLE", "dir_obra": "CAPDEVILA", "dir_fiscal": "", "cuit": "SIN"}, {"id": 188, "obra": "VIDT KUBO", "nro": "98123", "cliente": "GAUDIUM", "dir_obra": "PARAGUAY 3690 Y VIDT", "dir_fiscal": "RAMALLO 1784 Piso:2 caba", "cuit": "30-71634351-7"}, {"id": 189, "obra": "VILELA 2525", "nro": "94022", "cliente": "INARCH", "dir_obra": "VILELA 2525", "dir_fiscal": "", "cuit": "30-71613969-3"}, {"id": 190, "obra": "VILELA 2525", "nro": "95522", "cliente": "INARCH", "dir_obra": "VILELA 2525", "dir_fiscal": "AV CABILDO", "cuit": "30-71613969-3"}, {"id": 191, "obra": "VIRREY CEBALLOS 341 VESTUARIOS", "nro": "99823", "cliente": "JNT", "dir_obra": "Ceballos 341", "dir_fiscal": "", "cuit": "30-71546783-2"}, {"id": 192, "obra": "VIRREY DEL PINO 2130", "nro": "96623", "cliente": "KOIFMAN", "dir_obra": "VIRREY DEL PINO 2130", "dir_fiscal": "", "cuit": "30-71646834-4"}, {"id": 193, "obra": "VUELTA DE OBLIGADO 3352", "nro": "100223", "cliente": "INARCH", "dir_obra": "v de obligado 3352", "dir_fiscal": "", "cuit": "30-71013771-0"}, {"id": 194, "obra": "ZAPIOLA 4849 SIN PREMARCOS", "nro": "102224", "cliente": "CIVELLI", "dir_obra": "ZAPIOLA 4849", "dir_fiscal": "", "cuit": "30-71758014-8"}, {"id": 195, "obra": "ZAPIOLA 4849 SOLO PREMARCOS", "nro": "101224", "cliente": "CIVELLI", "dir_obra": "ZAPIOLA 4849", "dir_fiscal": "", "cuit": "30-71758014-8"}, {"id": 196, "obra": "ZARRAGA 3431", "nro": "103524", "cliente": "SASKY", "dir_obra": "ZARRAGA 3431", "dir_fiscal": "", "cuit": "33-71777466-9"}, {"id": 197, "obra": "ZARRAGA 3650", "nro": "103724", "cliente": "SASKY", "dir_obra": "ZARRAGA 3650", "dir_fiscal": "", "cuit": "30-71811041-2"}, {"id": 198, "obra": "ZAS HIJO", "nro": "104224", "cliente": "ZAS", "dir_obra": "", "dir_fiscal": "", "cuit": ""}];
+    const STORAGE_KEY = "buscador_clientes_db_v2";
+    let database = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...INITIAL_DATA];
+    let filteredData = [...database];
+    let sortState = { key: "obra", asc: true };
+    let selectedId = 99;
+
+    function getMapsUrl(address) {
+      if (!address || address === "-" || address === "SIN") return null;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + ", Buenos Aires, Argentina")}`;
+    }
+
+    function getCuitLookupUrl(cuit) {
+      if (!cuit || cuit === "-" || cuit === "SIN") return null;
+      const digits = cuit.replace(/\D/g, "");
+      if (digits.length !== 11) return null;
+      return `https://www.cuitonline.com/search/${digits}`;
+    }
+
+    function populateDropdowns() {
+      const select = document.getElementById("clientFilter");
+      const currentVal = select.value;
+      const clients = [...new Set(database.map(d => d.cliente.trim()).filter(Boolean))].sort();
+      select.innerHTML = '<option value="">Todos los clientes / estudios (' + clients.length + ')</option>';
+      clients.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        select.appendChild(opt);
+      });
+      select.value = currentVal;
+
+      const datalist = document.getElementById("obrasList");
+      datalist.innerHTML = "";
+      [...new Set(database.map(d => d.obra.trim()).filter(Boolean))].sort().forEach(o => {
+        const op = document.createElement("option");
+        op.value = o;
+        datalist.appendChild(op);
+      });
+    }
+
+    function selectRecord(id) {
+      selectedId = id;
+      const item = database.find(r => r.id === id);
+      if (!item) return;
+      document.getElementById("detailObra").textContent = item.obra || "-";
+      document.getElementById("detailNro").textContent = item.nro || "-";
+      document.getElementById("detailCliente").textContent = item.cliente || "-";
+      document.getElementById("detailCuit").textContent = item.cuit || "Sin CUIT";
+      const mapsObra = getMapsUrl(item.dir_obra);
+      document.getElementById("detailDirObra").innerHTML = mapsObra
+        ? `<a href="${mapsObra}" target="_blank" rel="noopener" class="link-action">${item.dir_obra} 📍</a>`
+        : (item.dir_obra || "-");
+      const mapsFiscal = getMapsUrl(item.dir_fiscal);
+      document.getElementById("detailDirFiscal").innerHTML = mapsFiscal
+        ? `<a href="${mapsFiscal}" target="_blank" rel="noopener" class="link-action">${item.dir_fiscal} 🏢</a>`
+        : (item.dir_fiscal || "-");
+      renderTable();
+    }
+
+    function executeSearch() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const client = document.getElementById("clientFilter").value;
+      filteredData = database.filter(row => {
+        const matchesClient = !client || row.cliente.trim() === client;
+        const matchesQuery = !q || [row.obra, row.nro, row.cliente, row.dir_obra, row.dir_fiscal, row.cuit, row.cuit.replace(/\D/g, "")]
+          .some(field => (field || "").toLowerCase().includes(q));
+        return matchesClient && matchesQuery;
+      });
+      if (filteredData.length > 0) {
+        selectRecord(filteredData[0].id);
+      } else {
+        document.getElementById("detailObra").textContent = "Sin resultados";
+        document.getElementById("detailNro").textContent = "-";
+        document.getElementById("detailCliente").textContent = "-";
+        document.getElementById("detailCuit").textContent = "-";
+        document.getElementById("detailDirObra").textContent = "-";
+        document.getElementById("detailDirFiscal").textContent = "-";
+        renderTable();
+      }
+    }
+
+    function sortBy(key) {
+      if (sortState.key === key) sortState.asc = !sortState.asc;
+      else { sortState.key = key; sortState.asc = true; }
+      filteredData.sort((a, b) => {
+        const valA = (a[key] || "").toString().toLowerCase();
+        const valB = (b[key] || "").toString().toLowerCase();
+        return valA < valB ? (sortState.asc ? -1 : 1) : (valA > valB ? (sortState.asc ? 1 : -1) : 0);
+      });
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+      filteredData.forEach(row => {
+        const tr = document.createElement("tr");
+        if (row.id === selectedId) tr.classList.add("selected-row");
+        tr.onclick = () => selectRecord(row.id);
+        const mapsObra = getMapsUrl(row.dir_obra);
+        const mapsFiscal = getMapsUrl(row.dir_fiscal);
+        const cuitLink = getCuitLookupUrl(row.cuit);
+        tr.innerHTML = `
+          <td><strong>${row.obra || "-"}</strong></td>
+          <td><span class="badge-nro">${row.nro || "-"}</span></td>
+          <td>${row.cliente ? `<span class="badge-cliente">${row.cliente}</span>` : "-"}</td>
+          <td>${mapsObra ? `<a href="${mapsObra}" target="_blank" rel="noopener" class="link-action" onclick="event.stopPropagation()">${row.dir_obra} ↗</a>` : (row.dir_obra || "-")}</td>
+          <td>${mapsFiscal ? `<a href="${mapsFiscal}" target="_blank" rel="noopener" class="link-action" onclick="event.stopPropagation()">${row.dir_fiscal} ↗</a>` : (row.dir_fiscal || "-")}</td>
+          <td>
+            <div class="cuit-cell">
+              ${cuitLink ? `<a href="${cuitLink}" target="_blank" rel="noopener" class="link-action" onclick="event.stopPropagation()">${row.cuit} ↗</a>` : `<span>${row.cuit || "-"}</span>`}
+              ${row.cuit && row.cuit !== "-" && row.cuit !== "SIN" ? `<button class="copy-badge" onclick="event.stopPropagation(); copyRaw('${row.cuit}')">Copiar</button>` : ""}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("recordCounter").textContent = `Mostrando ${filteredData.length} de ${database.length} obras registradas`;
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clientFilter").value = "";
+      filteredData = [...database];
+      selectRecord(selectedId);
+      renderTable();
+    }
+
+    function copyText(elementId) {
+      const text = document.getElementById(elementId).textContent;
+      if (text && text !== "-" && text !== "Sin CUIT" && text !== "Sin resultados") copyRaw(text);
+    }
+
+    function copyRaw(text) {
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById("toast");
+      toast.textContent = `Copiado: ${text}`;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function openModal() { document.getElementById("modalBackdrop").classList.add("open"); }
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+    function saveNewRecord() {
+      const obra = document.getElementById("newObra").value.trim();
+      const nro = document.getElementById("newNro").value.trim();
+      if (!obra || !nro) { alert("Completa al menos el Nombre de Obra y el Nro. de Obra."); return; }
+      const newRecord = {
+        id: Date.now(),
+        obra: obra.toUpperCase(),
+        nro,
+        cliente: document.getElementById("newCliente").value.trim().toUpperCase(),
+        dir_obra: document.getElementById("newDirObra").value.trim().toUpperCase(),
+        dir_fiscal: document.getElementById("newDirFiscal").value.trim().toUpperCase(),
+        cuit: document.getElementById("newCuit").value.trim()
+      };
+      database.unshift(newRecord);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(database));
+      populateDropdowns();
+      executeSearch();
+      selectRecord(newRecord.id);
+      closeModal();
+      ["newObra", "newNro", "newCliente", "newDirObra", "newDirFiscal", "newCuit"].forEach(id => document.getElementById(id).value = "");
+    }
+
+    function exportCSV() {
+      const headers = ["Obra", "Nro de Obra", "Cliente", "Direccion de Obra", "Direccion Fiscal", "CUIT"];
+      const rows = filteredData.map(r => [r.obra, r.nro, r.cliente, r.dir_obra, r.dir_fiscal, r.cuit]);
+      const csvContent = [headers, ...rows].map(e => e.map(v => `"${(v || "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Buscador_Clientes_Actualizado.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    populateDropdowns();
+    selectRecord(selectedId);
+    renderTable();
+  </script>
+</body>
+</html>
